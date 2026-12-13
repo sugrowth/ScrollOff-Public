@@ -1,10 +1,12 @@
 name: Deploy to GitHub Pages
 
-# Publish the privacy page when removing the custom 404 on this branch.
+# Publishes the site from the site-test branch using the modern
+# GitHub Actions Pages pipeline (replaces the legacy "deploy from a branch"
+# build, which used a deprecated auto-generated workflow).
+
 on:
   push:
-    branches: [privacy-only]
-    paths: ['404.html']
+    branches: [site-test]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +21,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/privacy-only' && (github.event_name == 'workflow_dispatch' || github.event.before == 'fa31fc6ccbc907c2d17ec0ba0bf1c00abb8c3e4c')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -28,13 +29,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Stage only the existing privacy page
+      - name: Assemble site (exclude repo internals)
         run: |
-          test ! -e 404.html
-          test ! -e index.html
-          test -s privacy.html
-          mkdir _site
-          cp privacy.html _site/
+          mkdir -p _site
+          rsync -a --exclude='.git' --exclude='.github' --exclude='_site' ./ _site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
